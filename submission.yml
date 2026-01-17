@@ -1,0 +1,23 @@
+version: "1.0"
+deliverable: "payment-gateway"
+github_url: "https://github.com/sarvea45/Payment-Gateway-with-Async-Processing-and-Webhooks"
+
+execution:
+  setup:
+    - "docker-compose build"
+  
+  start:
+    - "docker-compose up -d"
+    - "echo 'Waiting 15s for database and workers to initialize...'"
+    - "sleep 15"
+
+  verify:
+    # 1. Verify API is running and Workers are processing
+    - "curl -f http://localhost:8000/api/v1/test/jobs/status || exit 1"
+    # 2. Verify Dashboard is serving static files
+    - "curl -f http://localhost:3000 || exit 1"
+    # 3. Verify SDK file is generated and accessible
+    - "curl -f http://localhost:3001/checkout.js || exit 1"
+
+  shutdown:
+    - "docker-compose down"

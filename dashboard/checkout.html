@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; text-align: center; }
+        .card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; margin: 5px; }
+        button.fail { background: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Pay ₹500.00</h2>
+        <p>Order ID: <span id="order-id">Loading...</span></p>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="completePayment()">Simulate Success</button>
+            <button class="fail" onclick="failPayment()">Simulate Failure</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. Get Order ID from URL
+        const params = new URLSearchParams(window.location.search);
+        document.getElementById('order-id').textContent = params.get('order_id') || 'Unknown';
+
+        // 2. Helper to talk to the parent window (SDK)
+        function sendMessageToParent(type, data) {
+            window.parent.postMessage({
+                type: type,
+                data: data
+            }, '*');
+        }
+
+        // 3. Simulate Actions
+        function completePayment() {
+            // In a real app, you would call your API here.
+            // For this SDK demo, we just tell the parent it worked.
+            sendMessageToParent('payment_success', { paymentId: 'pay_' + Math.random().toString(36).substr(2, 9) });
+        }
+
+        function failPayment() {
+            sendMessageToParent('payment_failed', { code: 'PAYMENT_DECLINED' });
+        }
+    </script>
+</body>
+</html>

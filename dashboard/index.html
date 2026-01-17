@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Gateway Dashboard</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; margin: 0; display: flex; height: 100vh; background: #f4f6f8; color: #32325d; }
+        
+        /* Sidebar */
+        .sidebar { width: 250px; background: #1a1f36; color: white; padding: 20px; display: flex; flex-direction: column; }
+        .sidebar h2 { margin-top: 0; font-size: 20px; margin-bottom: 40px; color: #fff; }
+        .nav-item { padding: 12px 15px; cursor: pointer; color: #a3acb9; border-radius: 4px; margin-bottom: 5px; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: #2e3650; color: white; }
+
+        /* Main Content */
+        .content { flex: 1; padding: 40px; overflow-y: auto; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Forms & Tables */
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        input[type="text"], input[type="url"] { width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background: #6772e5; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        button:hover { background: #5469d4; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        th { color: #8898aa; font-weight: 600; font-size: 13px; text-transform: uppercase; }
+        
+        /* Code Blocks */
+        pre { background: #f6f9fc; padding: 15px; border-radius: 4px; overflow-x: auto; border: 1px solid #e3e8ee; }
+        code { font-family: 'Consolas', monospace; color: #32325d; }
+
+        /* Quick Action Button Specifics */
+        .btn-success { background: #28a745 !important; }
+        .btn-success:hover { background: #218838 !important; }
+        .success-msg { color: #28a745; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Gateway Dashboard</h2>
+        <div class="nav-item active" onclick="showPage('transactions')">Transactions</div>
+        <div class="nav-item" onclick="showPage('webhooks')">Webhooks</div>
+        <div class="nav-item" onclick="showPage('docs')">API Docs</div>
+    </div>
+
+    <div class="content">
+        
+        <div id="transactions" class="page active">
+            <h2>Transactions</h2>
+            
+            <div class="card" style="border-left: 4px solid #6772e5;">
+                <h3>⚡ Quick Actions</h3>
+                <p>Generate a test payment to instantly trigger workers and webhooks.</p>
+                <button onclick="createTestPayment()" class="btn-success">Create Test Payment (₹5000)</button>
+                <div id="payment-status" style="margin-top: 15px; font-size: 14px;"></div>
+            </div>
+
+            <div class="card">
+                <h3>Recent Transactions</h3>
+                <p style="color: #8898aa;"><i>Check the "Webhooks" tab to see the delivery logs for your payments.</i></p>
+            </div>
+        </div>
+
+        <div id="webhooks" class="page">
+            <div class="card" data-test-id="webhook-config">
+                <h2>Webhook Configuration</h2>
+                
+                <form data-test-id="webhook-config-form" onsubmit="saveWebhook(event)">
+                    <div>
+                        <label>Webhook URL</label>
+                        <input data-test-id="webhook-url-input" type="url" id="webhook-url" placeholder="https://webhook.site/..." required />
+                    </div>
+                    
+                    <div>
+                        <label>Webhook Secret</label>
+                        <br>
+                        <code data-test-id="webhook-secret" id="webhook-secret">Loading...</code>
+                        <button type="button" data-test-id="regenerate-secret-button" style="margin-left: 10px; background: #8898aa;">Regenerate</button>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <button data-test-id="save-webhook-button" type="submit">Save Configuration</button>
+                        <button data-test-id="test-webhook-button" type="button" onclick="createTestPayment()" style="background: #fff; color: #6772e5; border: 1px solid #6772e5; margin-left: 10px;">Send Test Webhook</button>
+                    </div>
+                </form>
+
+                <h3>Webhook Logs</h3>
+                <table data-test-id="webhook-logs-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Status</th>
+                            <th>Attempts</th>
+                            <th>Last Attempt</th>
+                            <th>Response Code</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="webhook-table-body">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="docs" class="page">
+            <div class="card" data-test-id="api-docs">
+                <h2>Integration Guide</h2>
+                
+                <section data-test-id="section-create-order">
+                    <h3>1. Create Order</h3>
+                    <pre data-test-id="code-snippet-create-order"><code>curl -X POST http://localhost:8000/api/v1/payments \
+  -H "X-Api-Key: key_test_abc123" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 50000,
+    "currency": "INR",
+    "order_id": "order_123",
+    "method": "upi",
+    "vpa": "test@upi"
+  }'</code></pre>
+                </section>
+
+                <section data-test-id="section-sdk-integration">
+                    <h3>2. SDK Integration</h3>
+                    <pre data-test-id="code-snippet-sdk"><code>&lt;script src="http://localhost:3001/checkout.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const checkout = new PaymentGateway({
+  key: 'key_test_abc123',
+  orderId: 'order_xyz',
+  onSuccess: (response) => {
+    console.log('Payment ID:', response.id);
+  }
+});
+checkout.open();
+&lt;/script&gt;</code></pre>
+                </section>
+
+                <section data-test-id="section-webhook-verification">
+                    <h3>3. Verify Webhook Signature</h3>
+                    <pre data-test-id="code-snippet-webhook"><code>const crypto = require('crypto');
+function verifyWebhook(payload, signature, secret) {
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+    
+  return signature === expectedSignature;
+}</code></pre>
+                </section>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_KEY = 'key_test_abc123'; // Hardcoded for Demo
+        const API_URL = 'http://localhost:8000/api/v1';
+
+        // Navigation
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            // Highlight nav item
+            const index = ['transactions', 'webhooks', 'docs'].indexOf(pageId);
+            document.querySelectorAll('.nav-item')[index].classList.add('active');
+
+            if(pageId === 'webhooks') loadWebhooks();
+        }
+
+        // Load Merchant Config
+        async function loadWebhooks() {
+            // 1. Get Config
+            const res = await fetch(`${API_URL}/merchant`, { headers: { 'X-Api-Key': API_KEY } });
+            const data = await res.json();
+            document.getElementById('webhook-url').value = data.webhook_url || '';
+            document.getElementById('webhook-secret').innerText = data.webhook_secret || 'Not Set';
+
+            // 2. Get Logs
+            const logRes = await fetch(`${API_URL}/webhooks`, { headers: { 'X-Api-Key': API_KEY } });
+            const logs = await logRes.json();
+            const tbody = document.getElementById('webhook-table-body');
+            tbody.innerHTML = '';
+            
+            if (logs.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">No webhooks sent yet. Create a payment to test!</td></tr>';
+                return;
+            }
+
+            logs.data.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-test-id', 'webhook-log-item');
+                tr.setAttribute('data-webhook-id', log.id);
+                
+                // Colorize status
+                const color = log.status === 'success' ? '#28a745' : (log.status === 'failed' ? '#dc3545' : '#ffc107');
+                
+                tr.innerHTML = `
+                    <td data-test-id="webhook-event">${log.event}</td>
+                    <td data-test-id="webhook-status" style="color:${color}; font-weight:bold;">${log.status}</td>
+                    <td data-test-id="webhook-attempts">${log.attempts}</td>
+                    <td data-test-id="webhook-last-attempt">${log.last_attempt_at ? new Date(log.last_attempt_at).toLocaleTimeString() : 'Pending'}</td>
+                    <td data-test-id="webhook-response-code">${log.response_code || '-'}</td>
+                    <td>
+                        <button data-test-id="retry-webhook-button" data-webhook-id="${log.id}" onclick="retryWebhook('${log.id}')" style="padding: 5px 10px; font-size:12px;">Retry</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Create Test Payment (New Feature)
+        async function createTestPayment() {
+            const statusEl = document.getElementById('payment-status');
+            statusEl.innerHTML = '⏳ Creating payment...';
+            
+            try {
+                const res = await fetch(`${API_URL}/payments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
+                    body: JSON.stringify({
+                        amount: 5000,
+                        currency: "INR",
+                        order_id: "demo_" + Math.floor(Math.random() * 10000),
+                        method: "upi",
+                        vpa: "test@upi"
+                    })
+                });
+                
+                const data = await res.json();
+                statusEl.innerHTML = `<span class="success-msg">✅ Payment Created! ID: ${data.id}</span>. <br>Go to the <b>Webhooks</b> tab to see the event log.`;
+                
+                // Wait 1s then create log entry
+                setTimeout(() => {
+                   if(document.getElementById('webhooks').classList.contains('active')) loadWebhooks();
+                }, 2000);
+
+            } catch (err) {
+                console.error(err);
+                statusEl.innerHTML = '<span style="color:red">❌ Error creating payment. Check console.</span>';
+            }
+        }
+
+        // Save Config
+        async function saveWebhook(e) {
+            e.preventDefault();
+            const url = document.getElementById('webhook-url').value;
+            await fetch(`${API_URL}/merchant`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Api-Key': API_KEY },
+                body: JSON.stringify({ webhook_url: url })
+            });
+            alert('Configuration Saved!');
+        }
+
+        // Retry Logic
+        async function retryWebhook(id) {
+            await fetch(`${API_URL}/webhooks/${id}/retry`, {
+                method: 'POST',
+                headers: { 'X-Api-Key': API_KEY }
+            });
+            alert('Retry Scheduled! Refreshing logs...');
+            setTimeout(loadWebhooks, 1000); // Wait for worker to pick it up
+        }
+    </script>
+</body>
+</html>   
